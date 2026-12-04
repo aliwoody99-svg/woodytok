@@ -37,7 +37,7 @@
 </head>
 <body>
   <div id="gift-box">
-    <img id="avatar" alt="">
+    <img id="avatar" alt="" referrerpolicy="no-referrer">
     <div id="word"></div>
   </div>
   <script>
@@ -56,7 +56,7 @@
 
     async function poll() {
       clearTimeout(pollTimerId);
-      let nextDelay = 400;
+      let nextDelay = 300;
       try {
         const res = await fetch('http://127.0.0.1:5000/overlay_poll?after=' + lastId, {
           cache: 'no-store'
@@ -103,8 +103,8 @@
         setTimeout(() => {
           showing = false;
           processQueue();
-        }, 350);
-      }, 3200);
+        }, 300);
+      }, 2800);
     }
 
     poll();
