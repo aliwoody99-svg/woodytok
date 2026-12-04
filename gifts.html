@@ -30,6 +30,12 @@
     object-fit: cover; border: 2px solid #22d3ee; display: none; flex-shrink: 0;
     background: #0f172a;
   }
+  .gift-meta {
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  #sender-name {
+    font-size: 20px; font-weight: 700; color: #22d3ee; word-break: break-word;
+  }
   #word {
     font-size: 26px; font-weight: 800; color: #ffffff; word-break: break-word;
   }
@@ -38,7 +44,10 @@
 <body>
   <div id="gift-box">
     <img id="avatar" alt="" referrerpolicy="no-referrer">
-    <div id="word"></div>
+    <div class="gift-meta">
+      <div id="sender-name"></div>
+      <div id="word"></div>
+    </div>
   </div>
   <script>
     let lastId = 0;
@@ -86,6 +95,7 @@
       showing = true;
       const ev = queue.shift();
       const box = document.getElementById('gift-box');
+      const senderEl = document.getElementById('sender-name');
       const word = document.getElementById('word');
 
       const imgUrl = (ev.avatar && ev.avatar.trim() !== '')
@@ -93,6 +103,10 @@
         : 'http://127.0.0.1:5000/demo_avatar.png?i=0';
       av.src = imgUrl;
       av.style.display = 'block';
+
+      const senderText = (ev.user && ev.user.trim() !== '') ? ev.user.trim() : 'مشاهد';
+      senderEl.textContent = senderText;
+      senderEl.style.display = 'block';
 
       word.textContent = ev.text || '';
       word.style.display = ev.text ? 'block' : 'none';
