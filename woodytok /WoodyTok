@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<style>
+  body {
+    margin: 0; padding: 0; background: transparent; overflow: hidden;
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    display: flex; justify-content: center; align-items: center; height: 100vh;
+  }
+  #alert-box {
+    display: flex; align-items: center; gap: 16px;
+    background: rgba(15, 17, 21, 0.92);
+    border: 2px solid #22c55e;
+    color: #ffffff;
+    padding: 16px 28px;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.55);
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+    transition: all 0.35s ease;
+  }
+  #alert-box.show {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  #avatar {
+    width: 64px; height: 64px; border-radius: 50%;
+    object-fit: cover; border: 2px solid #ffffff; display: none;
+  }
+  .meta { display: flex; flex-direction: column; gap: 4px; }
+  .user { font-size: 24px; font-weight: 800; }
+  .badge { font-size: 18px; color: #facc15; font-weight: 700; display: none; }
+  .msg { font-size: 22px; color: #e5e7eb; }
+</style>
+</head>
+<body>
+  <div id="alert-box">
+    <img id="avatar" alt="">
+    <div class="meta">
+      <div class="user" id="user"></div>
+      <div class="badge" id="badge"></div>
+      <div class="msg" id="msg"></div>
+    </div>
+  </div>
+  <script>
+    const API_BASE = "http://127.0.0.1:5000";
+    let lastId = 0;
+    let queue = [];
+    let showing = false;
+
+    async function poll() {
+      try {
+        const res = await fetch(`${API_BASE}/overlay_poll?after=${lastId}`);
+        const data = await res.json();
+        if (data.events && data.events.length > 0) {
+          data.events.forEach(ev => {
+            lastId = Math.max(lastId, ev.id);
+            queue.push(ev);
+          });
+          processQueue();
+        }
+      } catch (e) {}
+      setTimeout(poll, 400);
+    }
+
+    function processQueue() {
+      if (showing || queue.length === 0) return;
+      showing = true;
+      const ev = queue.shift();
+      const box = document.getElementById('alert-box');
+      const av = document.getElementById('avatar');
+      const badge = document.getElementById('badge');
+
+      box.style.borderColor = ev.type === 'follow' ? '#22c55e' : '#38bdf8';
+      document.getElementById('user').textContent = ev.user || '';
+      document.getElementById('msg').textContent = ev.text || '';
+
+      if (ev.avatar) {
+        av.src = ev.avatar;
+        av.style.display = 'block';
+      } else {
+        av.style.display = 'none';
+      }
+
+      if (ev.type === 'like') {
+        badge.textContent = 'إجمالي التكبيسات: ' + (ev.total_likes || 0);
+        badge.style.display = 'block';
+      } else {
+        badge.style.display = 'none';
+      }
+
+      box.classList.add('show');
+      setTimeout(() => {
+        box.classList.remove('show');
+        setTimeout(() => {
+          showing = false;
+          processQueue();
+        }, 400);
+      }, 3800);
+    }
+
+    poll();
+  </script>
+</body>
+</html>
