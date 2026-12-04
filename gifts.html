@@ -1,111 +1,20 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="UTF-8">
-<style>
-  body {
-    margin: 0;
-    padding: 0;
-    background: transparent;
-    overflow: hidden;
-    font-family: 'Segoe UI', Tahoma, sans-serif;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100vh;
-  }
-  #gift-box {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    background: rgba(15, 17, 21, 0.92);
-    border: 2px solid #22d3ee;
-    color: #ffffff;
-    padding: 14px 24px;
-    border-radius: 20px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
-    opacity: 0;
-    transform: translateY(18px) scale(0.95);
-    transition: all 0.3s ease;
-    max-width: 90vw;
-  }
-  #gift-box.show {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-  #avatar {
-    width: 68px;
-    height: 68px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 2px solid #22d3ee;
-    display: none;
-    flex-shrink: 0;
-  }
-  #word {
-    font-size: 26px;
-    font-weight: 800;
-    color: #ffffff;
-    word-break: break-word;
-  }
-</style>
-</head>
-<body>
-  <div id="gift-box">
-    <img id="avatar" alt="">
-    <div id="word"></div>
-  </div>
-  <script>
-    let lastId = 0;
-    let queue = [];
-    let showing = false;
-
-    async function poll() {
-      try {
-        const res = await fetch('http://127.0.0.1:5000/overlay_poll?after=' + lastId);
-        const data = await res.json();
-        if (data.events && data.events.length > 0) {
-          data.events.forEach(ev => {
-            lastId = Math.max(lastId, ev.id);
-            if (ev.type === 'gift') {
-              queue.push(ev);
-            }
-          });
-          processQueue();
-        }
-      } catch (e) {}
-      setTimeout(poll, 400);
-    }
-
-    function processQueue() {
-      if (showing || queue.length === 0) return;
-      showing = true;
-      const ev = queue.shift();
-      const box = document.getElementById('gift-box');
-      const av = document.getElementById('avatar');
-      const word = document.getElementById('word');
-
-      if (ev.avatar) {
-        av.src = ev.avatar;
-        av.style.display = 'block';
-      } else {
-        av.style.display = 'none';
+async function poll() {
+  try {
+    const res = await fetch('http://127.0.0.1:5000/overlay_poll?after=' + lastId);
+    if (res.ok) {
+      const data = await res.json();
+      if (data.events && data.events.length > 0) {
+        data.events.forEach(ev => {
+          lastId = Math.max(lastId, ev.id);
+          if (ev.type === 'gift') {
+            queue.push(ev);
+          }
+        });
+        processQueue();
       }
-
-      word.textContent = ev.text || '';
-      word.style.display = ev.text ? 'block' : 'none';
-
-      box.classList.add('show');
-      setTimeout(() => {
-        box.classList.remove('show');
-        setTimeout(() => {
-          showing = false;
-          processQueue();
-        }, 350);
-      }, 3200);
+      setTimeout(poll, 400);
+      return;
     }
-
-    poll();
-  </script>
-</body>
-</html>
+  } catch (e) {}
+  setTimeout(poll, 2000);
+}
