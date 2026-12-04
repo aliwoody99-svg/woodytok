@@ -1,9 +1,12 @@
 async function poll() {
+  let nextDelay = 400;
   try {
-    const res = await fetch('http://127.0.0.1:5000/overlay_poll?after=' + lastId);
+    const res = await fetch('http://127.0.0.1:5000/overlay_poll?after=' + lastId, {
+      cache: 'no-store'
+    });
     if (res.ok) {
       const data = await res.json();
-      if (data.events && data.events.length > 0) {
+      if (data && Array.isArray(data.events) && data.events.length > 0) {
         data.events.forEach(ev => {
           lastId = Math.max(lastId, ev.id);
           if (ev.type === 'gift') {
@@ -12,9 +15,11 @@ async function poll() {
         });
         processQueue();
       }
-      setTimeout(poll, 400);
-      return;
+    } else {
+      nextDelay = 2000;
     }
-  } catch (e) {}
-  setTimeout(poll, 2000);
+  } catch (e) {
+    nextDelay = 2000;
+  }
+  setTimeout(poll, nextDelay);
 }
