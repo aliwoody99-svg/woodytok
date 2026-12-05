@@ -51,14 +51,15 @@
   </div>
   <script>
     let lastId = 0;
-    let queue = [];
+    const queue = [];
     let showing = false;
     let pollTimerId = null;
 
+    const DEFAULT_AVATAR = 'http://127.0.0.1:5000/demo_avatar.png?i=0';
     const av = document.getElementById('avatar');
     av.onerror = () => {
-      if (!av.src.includes('/demo_avatar.png')) {
-        av.src = 'http://127.0.0.1:5000/demo_avatar.png?i=0';
+      if (av.src !== DEFAULT_AVATAR) {
+        av.src = DEFAULT_AVATAR;
         av.style.display = 'block';
       }
     };
@@ -73,12 +74,14 @@
         if (res.ok) {
           const data = await res.json();
           if (data && Array.isArray(data.events) && data.events.length > 0) {
-            data.events.forEach(ev => {
-              lastId = Math.max(lastId, ev.id);
+            for (const ev of data.events) {
+              if (typeof ev.id === 'number') {
+                lastId = Math.max(lastId, ev.id);
+              }
               if (ev.type === 'gift') {
                 queue.push(ev);
               }
-            });
+            }
             processQueue();
           }
         } else {
@@ -93,14 +96,13 @@
     function processQueue() {
       if (showing || queue.length === 0) return;
       showing = true;
+
       const ev = queue.shift();
       const box = document.getElementById('gift-box');
       const senderEl = document.getElementById('sender-name');
       const word = document.getElementById('word');
 
-      const imgUrl = (ev.avatar && ev.avatar.trim() !== '')
-        ? ev.avatar.trim()
-        : 'http://127.0.0.1:5000/demo_avatar.png?i=0';
+      const imgUrl = (ev.avatar && ev.avatar.trim() !== '') ? ev.avatar.trim() : DEFAULT_AVATAR;
       av.src = imgUrl;
       av.style.display = 'block';
 
@@ -108,8 +110,9 @@
       senderEl.textContent = senderText;
       senderEl.style.display = 'block';
 
-      word.textContent = ev.text || '';
-      word.style.display = ev.text ? 'block' : 'none';
+      const msgText = (ev.text || '').trim();
+      word.textContent = msgText;
+      word.style.display = msgText ? 'block' : 'none';
 
       box.classList.add('show');
       setTimeout(() => {
