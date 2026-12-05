@@ -72,18 +72,20 @@
       font-size: 13px;
       color: #ffffff;
       border: 2px solid #facc15;
-      background: linear-gradient(135deg, #2563eb, #7e22ce);
       padding: 0 7px;
       line-height: 1;
     }
-    .lv-badge.tier-mid {
-      background: linear-gradient(135deg, #7e22ce, #db2777);
-      border-color: #fde047;
-    }
-    .lv-badge.tier-high {
-      background: linear-gradient(135deg, #047857, #0d9488);
-      border-color: #fef08a;
-    }
+    .lv-badge.tier-1  { background: linear-gradient(135deg, #2563eb, #3b82f6); border-color: #93c5fd; }
+    .lv-badge.tier-2  { background: linear-gradient(135deg, #0284c7, #06b6d4); border-color: #67e8f9; }
+    .lv-badge.tier-3  { background: linear-gradient(135deg, #0d9488, #10b981); border-color: #6ee7b7; }
+    .lv-badge.tier-4  { background: linear-gradient(135deg, #16a34a, #65a30d); border-color: #bef264; }
+    .lv-badge.tier-5  { background: linear-gradient(135deg, #4f46e5, #7c3aed); border-color: #c4b5fd; }
+    .lv-badge.tier-6  { background: linear-gradient(135deg, #7e22ce, #a855f7); border-color: #d8b4fe; }
+    .lv-badge.tier-7  { background: linear-gradient(135deg, #9333ea, #db2777); border-color: #f9a8d4; }
+    .lv-badge.tier-8  { background: linear-gradient(135deg, #be185d, #e11d48); border-color: #fda4af; }
+    .lv-badge.tier-9  { background: linear-gradient(135deg, #1d4ed8, #9333ea); border-color: #fde047; }
+    .lv-badge.tier-10 { background: linear-gradient(135deg, #701a75, #312e81); border-color: #fef08a; }
+
     .lv-icon {
       display: inline-flex;
       align-items: center;
@@ -134,10 +136,24 @@
     let lastChatId = 0;
     let isPolling = false;
 
-    function getLevelSymbol(level) {
-      if (level >= 26) return "♛";
-      if (level >= 11) return "★";
-      return "▲";
+    const TIER_SYMBOLS = {
+      1: "▲",
+      2: "▲",
+      3: "◆",
+      4: "◆",
+      5: "★",
+      6: "★",
+      7: "✦",
+      8: "✦",
+      9: "♛",
+      10: "♛"
+    };
+
+    function resolveTier(c, lvl) {
+      const serverTier = Number(c.badge_tier || 0);
+      if (serverTier >= 1 && serverTier <= 10) return serverTier;
+      if (lvl <= 0) return 0;
+      return Math.min(10, Math.floor((lvl - 1) / 5) + 1);
     }
 
     function addComment(c) {
@@ -172,17 +188,13 @@
 
       const lvl = Number(c.level || 0);
       if (lvl > 0) {
+        const tier = resolveTier(c, lvl);
         const lv = document.createElement("span");
-        lv.className = "lv-badge";
-        if (lvl >= 26) {
-          lv.classList.add("tier-high");
-        } else if (lvl >= 11) {
-          lv.classList.add("tier-mid");
-        }
+        lv.className = `lv-badge tier-${tier}`;
 
         const icon = document.createElement("span");
         icon.className = "lv-icon";
-        icon.textContent = getLevelSymbol(lvl);
+        icon.textContent = TIER_SYMBOLS[tier] || "▲";
         lv.appendChild(icon);
 
         const lvTxt = document.createElement("span");
