@@ -46,10 +46,16 @@
   <script>
     const params = new URLSearchParams(window.location.search);
     const SERVER = params.get("server") || "http://127.0.0.1:5001";
-    let lastLevelupId = 0;
-    let hideTimer = null;
+    const DISPLAY_MS = 4500;
+    const GAP_MS = 180;
 
-    function showLevelUp(item) {
+    let lastLevelupId = 0;
+    const queue = [];
+    let isShowing = false;
+    let hideTimer = null;
+    let nextTimer = null;
+
+    function renderAlert(item) {
       const box = document.getElementById("alert-box");
       const phrase = item.message || `مبروك لف ${item.level || ""}`;
       const nick = item.nickname || "";
@@ -64,16 +70,38 @@
 
       box.appendChild(document.createTextNode(" 🎉"));
 
+      box.style.animation = "none";
+      box.offsetHeight;
+      box.style.animation = "popIn 0.28s ease-out";
       box.style.display = "block";
-      if (hideTimer) clearTimeout(hideTimer);
+    }
+
+    function processQueue() {
+      if (isShowing || queue.length === 0) return;
+
+      isShowing = true;
+      const currentItem = queue.shift();
+      renderAlert(currentItem);
+
       hideTimer = setTimeout(() => {
+        const box = document.getElementById("alert-box");
         box.style.display = "none";
-      }, 4500);
+
+        nextTimer = setTimeout(() => {
+          isShowing = false;
+          processQueue();
+        }, GAP_MS);
+      }, DISPLAY_MS);
+    }
+
+    function enqueueLevelUp(item) {
+      queue.push(item);
+      processQueue();
     }
 
     async function poll() {
       try {
-        const res = await fetch(`${SERVER}/feed?since_id=${lastLevelupId}`);
+        const res = await fetch(`${SERVER}/feed?since_id=${lastLevelupId}`, { cache: "no-store" });
         const data = await res.json();
         if (data && data.ok) {
           const list = data.levelups || [];
@@ -81,13 +109,13 @@
             if (typeof item.id === "number" && item.id > lastLevelupId) {
               lastLevelupId = item.id;
             }
-            showLevelUp(item);
+            enqueueLevelUp(item);
           });
         }
       } catch (_) {}
     }
 
-    setInterval(poll, 1000);
+    setInterval(poll, 500);
     poll();
   </script>
 </body>
