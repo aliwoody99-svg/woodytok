@@ -16,6 +16,8 @@
     }
     #alert-box {
       display: none;
+      align-items: center;
+      gap: 12px;
       background: linear-gradient(135deg, rgba(17, 24, 39, 0.96), rgba(88, 28, 135, 0.94));
       border: 2px solid #facc15;
       border-radius: 12px;
@@ -25,6 +27,18 @@
       font-weight: bold;
       box-shadow: 0 0 26px rgba(168, 85, 247, 0.65);
       animation: popIn 0.28s ease-out;
+    }
+    #avatar-img {
+      display: none;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #fde047;
+      flex-shrink: 0;
+    }
+    #alert-text {
+      display: inline;
     }
     .lvl-num {
       color: #fde047;
@@ -42,7 +56,10 @@
   </style>
 </head>
 <body>
-  <div id="alert-box"></div>
+  <div id="alert-box">
+    <img id="avatar-img" alt="" />
+    <span id="alert-text"></span>
+  </div>
   <script>
     const params = new URLSearchParams(window.location.search);
     const SERVER = params.get("server") || "http://127.0.0.1:5001";
@@ -57,23 +74,41 @@
 
     function renderAlert(item) {
       const box = document.getElementById("alert-box");
+      const img = document.getElementById("avatar-img");
+      const textWrap = document.getElementById("alert-text");
+
       const phrase = item.message || `مبروك لف ${item.level || ""}`;
       const nick = item.nickname || "";
+      const avatarUrl = String(item.avatar_url || "").trim();
 
-      box.textContent = "";
-      box.appendChild(document.createTextNode(`🎉 ${nick} — `));
+      if (avatarUrl) {
+        img.onerror = () => {
+          img.style.display = "none";
+        };
+        img.onload = () => {
+          img.style.display = "block";
+        };
+        img.src = avatarUrl;
+        img.style.display = "block";
+      } else {
+        img.removeAttribute("src");
+        img.style.display = "none";
+      }
+
+      textWrap.textContent = "";
+      textWrap.appendChild(document.createTextNode(`🎉 ${nick} — `));
 
       const span = document.createElement("span");
       span.className = "lvl-num";
       span.textContent = phrase;
-      box.appendChild(span);
+      textWrap.appendChild(span);
 
-      box.appendChild(document.createTextNode(" 🎉"));
+      textWrap.appendChild(document.createTextNode(" 🎉"));
 
       box.style.animation = "none";
       box.offsetHeight;
       box.style.animation = "popIn 0.28s ease-out";
-      box.style.display = "block";
+      box.style.display = "flex";
     }
 
     function processQueue() {
