@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <title>WoodyChatTok Chat</title>
   <style>
-    body {
+    html, body {
       margin: 0;
       padding: 16px;
-      background: transparent;
+      background: transparent !important;
       font-family: Tahoma, Arial, sans-serif;
       color: #ffffff;
     }
@@ -17,10 +17,11 @@
       gap: 10px;
     }
     .msg-card {
-      background: rgba(17, 24, 39, 0.88);
-      border: 1px solid rgba(56, 189, 248, 0.4);
+      background: rgba(17, 24, 39, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.45);
       border-radius: 8px;
       padding: 8px 12px;
+      animation: msgIn 0.2s ease-out;
     }
     .msg-top {
       display: flex;
@@ -68,6 +69,17 @@
       text-align: right;
       font-size: 15px;
       color: #ffffff;
+      word-break: break-word;
+    }
+    @keyframes msgIn {
+      0% {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
     }
   </style>
 </head>
@@ -76,18 +88,24 @@
   <script>
     const params = new URLSearchParams(window.location.search);
     const SERVER = params.get("server") || "http://127.0.0.1:5001";
-    let lastId = 0;
+    let lastChatId = 0;
 
     function addComment(c) {
       const list = document.getElementById("chat-list");
       const card = document.createElement("div");
       card.className = "msg-card";
+      if (c.is_vip && c.color) {
+        card.style.borderColor = c.color;
+      }
 
       const top = document.createElement("div");
       top.className = "msg-top";
 
       const av = document.createElement("div");
       av.className = "avatar";
+      if (c.is_vip && c.color) {
+        av.style.background = c.color;
+      }
       top.appendChild(av);
 
       if (c.level && c.level > 0) {
@@ -124,13 +142,16 @@
 
     async function poll() {
       try {
-        const res = await fetch(`${SERVER}/feed?since_id=${lastId}`);
+        const res = await fetch(`${SERVER}/feed?since_id=${lastChatId}`);
         const data = await res.json();
         if (data && data.ok) {
-          if (typeof data.last_id === "number" && data.last_id > lastId) {
-            lastId = data.last_id;
-          }
-          (data.comments || []).forEach(addComment);
+          const comments = data.comments || [];
+          comments.forEach((c) => {
+            if (typeof c.id === "number" && c.id > lastChatId) {
+              lastChatId = c.id;
+            }
+            addComment(c);
+          });
         }
       } catch (_) {}
     }
