@@ -67,6 +67,7 @@
     const GAP_MS = 180;
 
     let lastLevelupId = 0;
+    let isPolling = false;
     const queue = [];
     let isShowing = false;
     let hideTimer = null;
@@ -82,7 +83,9 @@
       const avatarUrl = String(item.avatar_url || "").trim();
 
       if (avatarUrl) {
+        img.referrerPolicy = "no-referrer";
         img.onerror = () => {
+          img.removeAttribute("src");
           img.style.display = "none";
         };
         img.onload = () => {
@@ -118,6 +121,9 @@
       const currentItem = queue.shift();
       renderAlert(currentItem);
 
+      clearTimeout(hideTimer);
+      clearTimeout(nextTimer);
+
       hideTimer = setTimeout(() => {
         const box = document.getElementById("alert-box");
         box.style.display = "none";
@@ -135,6 +141,8 @@
     }
 
     async function poll() {
+      if (isPolling) return;
+      isPolling = true;
       try {
         const res = await fetch(`${SERVER}/feed?since_id=${lastLevelupId}`, { cache: "no-store" });
         const data = await res.json();
@@ -147,7 +155,11 @@
             enqueueLevelUp(item);
           });
         }
-      } catch (_) {}
+      } catch (err) {
+        console.error("Levelup poll error:", err);
+      } finally {
+        isPolling = false;
+      }
     }
 
     setInterval(poll, 500);
