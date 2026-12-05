@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>WoodyChatTok Level Up</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 24px;
+      background: transparent;
+      font-family: Tahoma, Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    #alert-box {
+      display: none;
+      background: linear-gradient(135deg, rgba(17, 24, 39, 0.95), rgba(88, 28, 135, 0.92));
+      border: 2px solid #facc15;
+      border-radius: 12px;
+      padding: 14px 24px;
+      color: #ffffff;
+      font-size: 22px;
+      font-weight: bold;
+      box-shadow: 0 0 24px rgba(168, 85, 247, 0.55);
+    }
+    .lvl-num {
+      color: #fde047;
+    }
+  </style>
+</head>
+<body>
+  <div id="alert-box"></div>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const SERVER = params.get("server") || "http://127.0.0.1:5001";
+    let lastId = 0;
+    let hideTimer = null;
+
+    function showLevelUp(item) {
+      const box = document.getElementById("alert-box");
+      const phrase = item.message || `مبروك لف ${item.level || ""}`;
+      box.innerHTML = `🎉 ${item.nickname || ""} — <span class="lvl-num">${phrase}</span> 🎉`;
+      box.style.display = "block";
+      if (hideTimer) clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => {
+        box.style.display = "none";
+      }, 4500);
+    }
+
+    async function poll() {
+      try {
+        const res = await fetch(`${SERVER}/feed?since_id=${lastId}`);
+        const data = await res.json();
+        if (data && data.ok) {
+          if (typeof data.last_id === "number" && data.last_id > lastId) {
+            lastId = data.last_id;
+          }
+          (data.levelups || []).forEach(showLevelUp);
+        }
+      } catch (_) {}
+    }
+
+    setInterval(poll, 1000);
+    poll();
+  </script>
+</body>
+</html>
