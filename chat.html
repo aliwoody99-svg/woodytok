@@ -282,6 +282,7 @@
         const img = document.createElement("img");
         img.className = "avatar-img";
         img.alt = "";
+        img.referrerPolicy = "no-referrer";
         img.onerror = () => {
           img.remove();
         };
@@ -339,8 +340,9 @@
             addComment(c);
           });
         }
-      } catch (_) {}
-      finally {
+      } catch (err) {
+        console.error("Chat poll error:", err);
+      } finally {
         isPolling = false;
       }
     }
