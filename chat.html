@@ -63,35 +63,31 @@
     .lv-badge {
       display: inline-flex;
       align-items: center;
-      justify-content: center;
+      justify-content: flex-start;
       gap: 4px;
       min-width: 58px;
       height: 24px;
       border-radius: 5px;
-      font-weight: bold;
-      font-size: 13px;
-      color: #ffffff;
-      border: 2px solid #facc15;
-      padding: 0 7px;
+      border-width: 2px;
+      border-style: solid;
+      padding: 0 6px 0 5px;
+      box-sizing: border-box;
       line-height: 1;
     }
-    .lv-badge.tier-1  { background: linear-gradient(135deg, #2563eb, #3b82f6); border-color: #93c5fd; }
-    .lv-badge.tier-2  { background: linear-gradient(135deg, #0284c7, #06b6d4); border-color: #67e8f9; }
-    .lv-badge.tier-3  { background: linear-gradient(135deg, #0d9488, #10b981); border-color: #6ee7b7; }
-    .lv-badge.tier-4  { background: linear-gradient(135deg, #16a34a, #65a30d); border-color: #bef264; }
-    .lv-badge.tier-5  { background: linear-gradient(135deg, #4f46e5, #7c3aed); border-color: #c4b5fd; }
-    .lv-badge.tier-6  { background: linear-gradient(135deg, #7e22ce, #a855f7); border-color: #d8b4fe; }
-    .lv-badge.tier-7  { background: linear-gradient(135deg, #9333ea, #db2777); border-color: #f9a8d4; }
-    .lv-badge.tier-8  { background: linear-gradient(135deg, #be185d, #e11d48); border-color: #fda4af; }
-    .lv-badge.tier-9  { background: linear-gradient(135deg, #1d4ed8, #9333ea); border-color: #fde047; }
-    .lv-badge.tier-10 { background: linear-gradient(135deg, #701a75, #312e81); border-color: #fef08a; }
-
-    .lv-icon {
+    .lv-shape-wrap {
+      width: 12px;
+      height: 12px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 11px;
-      color: #fde047;
+      flex-shrink: 0;
+    }
+    .lv-text {
+      flex: 1;
+      text-align: center;
+      font-weight: bold;
+      font-size: 13px;
+      color: #ffffff;
       line-height: 1;
     }
     .orange-tag {
@@ -136,24 +132,132 @@
     let lastChatId = 0;
     let isPolling = false;
 
-    const TIER_SYMBOLS = {
-      1: "▲",
-      2: "▲",
-      3: "◆",
-      4: "◆",
-      5: "★",
-      6: "★",
-      7: "✦",
-      8: "✦",
-      9: "♛",
-      10: "♛"
-    };
+    function clamp01(v) {
+      return Math.max(0, Math.min(1, v));
+    }
 
-    function resolveTier(c, lvl) {
-      const serverTier = Number(c.badge_tier || 0);
-      if (serverTier >= 1 && serverTier <= 10) return serverTier;
-      if (lvl <= 0) return 0;
-      return Math.min(10, Math.floor((lvl - 1) / 5) + 1);
+    function lerpHex(hexA, hexB, t) {
+      const a = parseInt(hexA.slice(1), 16);
+      const b = parseInt(hexB.slice(1), 16);
+      const k = clamp01(t);
+      const r = Math.round(((a >> 16) & 255) + ((((b >> 16) & 255) - ((a >> 16) & 255)) * k));
+      const g = Math.round(((a >> 8) & 255) + ((((b >> 8) & 255) - ((a >> 8) & 255)) * k));
+      const bl = Math.round((a & 255) + (((b & 255) - (a & 255)) * k));
+      return "#" + [r, g, bl].map((x) => x.toString(16).padStart(2, "0")).join("");
+    }
+
+    function getGodotBadgeStyle(level) {
+      const clampedLv = Math.max(1, Math.min(50, Number(level) || 1));
+      const step5 = Math.floor((clampedLv - 1) / 5) + 1;
+      const t = (clampedLv - 1) / 49.0;
+
+      let bgCol = lerpHex("#1e3a8a", "#2563eb", clamp01(t * 2.2));
+      if (t > 0.35) {
+        bgCol = lerpHex(bgCol, "#6b21a8", clamp01((t - 0.35) / 0.45));
+      }
+      if (t > 0.75) {
+        bgCol = lerpHex(bgCol, "#7e22ce", clamp01((t - 0.75) / 0.25));
+      }
+
+      const borderCol = lerpHex("#e2e8f0", "#facc15", t);
+      const shapeFill = lerpHex("#93c5fd", "#f59e0b", t);
+
+      return { step5, bgCol, borderCol, shapeFill };
+    }
+
+    function polygonPoints(cx, cy, radius, sides, startDeg, innerRatio = null) {
+      const pts = [];
+      const count = innerRatio ? sides * 2 : sides;
+      for (let k = 0; k < count; k++) {
+        const deg = startDeg + k * (360 / count);
+        const rad = (deg * Math.PI) / 180;
+        const r = innerRatio && k % 2 === 1 ? radius * innerRatio : radius;
+        const x = (cx + Math.cos(rad) * r).toFixed(2);
+        const y = (cy + Math.sin(rad) * r).toFixed(2);
+        pts.push(`${x},${y}`);
+      }
+      return pts.join(" ");
+    }
+
+    function createLevelBadgeEl(level) {
+      const styleInfo = getGodotBadgeStyle(level);
+      const badge = document.createElement("span");
+      badge.className = "lv-badge";
+      badge.style.backgroundColor = styleInfo.bgCol;
+      badge.style.borderColor = styleInfo.borderCol;
+
+      const wrap = document.createElement("span");
+      wrap.className = "lv-shape-wrap";
+
+      const svgNS = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(svgNS, "svg");
+      svg.setAttribute("viewBox", "0 0 16 16");
+      svg.setAttribute("width", "12");
+      svg.setAttribute("height", "12");
+
+      const cx = 8, cy = 8;
+      let poly = null;
+
+      switch (styleInfo.step5) {
+        case 1:
+          poly = document.createElementNS(svgNS, "polygon");
+          poly.setAttribute("points", "8,2 14,13 2,13");
+          break;
+        case 2:
+          poly = document.createElementNS(svgNS, "polygon");
+          poly.setAttribute("points", "2,3 14,3 8,14");
+          break;
+        case 3:
+          poly = document.createElementNS(svgNS, "polygon");
+          poly.setAttribute("points", "8,2 14.5,8 8,14 1.5,8");
+          break;
+        case 4:
+          poly = document.createElementNS(svgNS, "polygon");
+          poly.setAttribute("points", "8,1.5 13,8 8,14.5 3,8");
+          break;
+        case 5:
+          poly = document.createElementNS(svgNS, "polygon");
+          poly.setAttribute("points", polygonPoints(cx, cy, 6.5, 5, -90, 0.45));
+          break;
+        case 6:
+          poly = document.createElementNS(svgNS, "polygon");
+          poly.setAttribute("points", polygonPoints(cx, cy, 6.2, 6, -90));
+          break;
+        case 7:
+          poly = document.createElementNS(svgNS, "polygon");
+          poly.setAttribute("points", polygonPoints(cx, cy, 6.2, 8, -22.5));
+          break;
+        case 8:
+          poly = document.createElementNS(svgNS, "polygon");
+          poly.setAttribute("points", polygonPoints(cx, cy, 6.5, 8, -90, 0.45));
+          break;
+        case 9:
+          poly = document.createElementNS(svgNS, "polygon");
+          poly.setAttribute("points", polygonPoints(cx, cy, 6.5, 10, -90, 0.48));
+          break;
+        default:
+          poly = document.createElementNS(svgNS, "polygon");
+          poly.setAttribute("points", polygonPoints(cx, cy, 6.5, 12, -90, 0.62));
+          break;
+      }
+
+      if (poly) {
+        poly.setAttribute("fill", styleInfo.shapeFill);
+        poly.setAttribute("stroke", "#ffffff");
+        poly.setAttribute("stroke-width", "1.2");
+        poly.setAttribute("stroke-linejoin", "round");
+        svg.appendChild(poly);
+      }
+
+      wrap.appendChild(svg);
+      badge.appendChild(wrap);
+
+      const txt = document.createElement("span");
+      txt.className = "lv-text";
+      txt.textContent = "Lv" + Math.max(1, Math.min(50, Number(level) || 1));
+      badge.appendChild(txt);
+
+      return badge;
     }
 
     function addComment(c) {
@@ -188,20 +292,7 @@
 
       const lvl = Number(c.level || 0);
       if (lvl > 0) {
-        const tier = resolveTier(c, lvl);
-        const lv = document.createElement("span");
-        lv.className = `lv-badge tier-${tier}`;
-
-        const icon = document.createElement("span");
-        icon.className = "lv-icon";
-        icon.textContent = TIER_SYMBOLS[tier] || "▲";
-        lv.appendChild(icon);
-
-        const lvTxt = document.createElement("span");
-        lvTxt.textContent = "Lv" + lvl;
-        lv.appendChild(lvTxt);
-
-        top.appendChild(lv);
+        top.appendChild(createLevelBadgeEl(lvl));
       }
 
       if (c.is_vip && c.show_orange && c.orange_text) {
