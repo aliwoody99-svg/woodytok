@@ -4,28 +4,40 @@
   <meta charset="UTF-8" />
   <title>WoodyChatTok Level Up</title>
   <style>
-    body {
+    html, body {
       margin: 0;
       padding: 24px;
-      background: transparent;
+      background: transparent !important;
       font-family: Tahoma, Arial, sans-serif;
       display: flex;
       justify-content: center;
       align-items: center;
+      overflow: hidden;
     }
     #alert-box {
       display: none;
-      background: linear-gradient(135deg, rgba(17, 24, 39, 0.95), rgba(88, 28, 135, 0.92));
+      background: linear-gradient(135deg, rgba(17, 24, 39, 0.96), rgba(88, 28, 135, 0.94));
       border: 2px solid #facc15;
       border-radius: 12px;
-      padding: 14px 24px;
+      padding: 14px 26px;
       color: #ffffff;
       font-size: 22px;
       font-weight: bold;
-      box-shadow: 0 0 24px rgba(168, 85, 247, 0.55);
+      box-shadow: 0 0 26px rgba(168, 85, 247, 0.65);
+      animation: popIn 0.28s ease-out;
     }
     .lvl-num {
       color: #fde047;
+    }
+    @keyframes popIn {
+      0% {
+        opacity: 0;
+        transform: translateY(-14px) scale(0.94);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
     }
   </style>
 </head>
@@ -34,13 +46,24 @@
   <script>
     const params = new URLSearchParams(window.location.search);
     const SERVER = params.get("server") || "http://127.0.0.1:5001";
-    let lastId = 0;
+    let lastLevelupId = 0;
     let hideTimer = null;
 
     function showLevelUp(item) {
       const box = document.getElementById("alert-box");
       const phrase = item.message || `مبروك لف ${item.level || ""}`;
-      box.innerHTML = `🎉 ${item.nickname || ""} — <span class="lvl-num">${phrase}</span> 🎉`;
+      const nick = item.nickname || "";
+
+      box.textContent = "";
+      box.appendChild(document.createTextNode(`🎉 ${nick} — `));
+
+      const span = document.createElement("span");
+      span.className = "lvl-num";
+      span.textContent = phrase;
+      box.appendChild(span);
+
+      box.appendChild(document.createTextNode(" 🎉"));
+
       box.style.display = "block";
       if (hideTimer) clearTimeout(hideTimer);
       hideTimer = setTimeout(() => {
@@ -50,13 +73,16 @@
 
     async function poll() {
       try {
-        const res = await fetch(`${SERVER}/feed?since_id=${lastId}`);
+        const res = await fetch(`${SERVER}/feed?since_id=${lastLevelupId}`);
         const data = await res.json();
         if (data && data.ok) {
-          if (typeof data.last_id === "number" && data.last_id > lastId) {
-            lastId = data.last_id;
-          }
-          (data.levelups || []).forEach(showLevelUp);
+          const list = data.levelups || [];
+          list.forEach((item) => {
+            if (typeof item.id === "number" && item.id > lastLevelupId) {
+              lastLevelupId = item.id;
+            }
+            showLevelUp(item);
+          });
         }
       } catch (_) {}
     }
