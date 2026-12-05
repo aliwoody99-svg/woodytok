@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>WoodyChatTok Chat</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 16px;
+      background: transparent;
+      font-family: Tahoma, Arial, sans-serif;
+      color: #ffffff;
+    }
+    #chat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg-card {
+      background: rgba(17, 24, 39, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 8px;
+      padding: 8px 12px;
+    }
+    .msg-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-direction: row;
+    }
+    .avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #334155;
+      border: 1px solid #ffffff;
+      flex-shrink: 0;
+    }
+    .lv-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 54px;
+      height: 24px;
+      border-radius: 5px;
+      font-weight: bold;
+      font-size: 13px;
+      color: #ffffff;
+      border: 2px solid #facc15;
+      background: linear-gradient(135deg, #2563eb, #7e22ce);
+      padding: 0 6px;
+    }
+    .orange-tag {
+      background: #ea580c;
+      color: #ffffff;
+      border-radius: 5px;
+      padding: 2px 6px;
+      font-size: 13px;
+      font-weight: bold;
+    }
+    .nick {
+      font-weight: bold;
+      font-size: 15px;
+      color: #ffffff;
+    }
+    .comment {
+      margin-top: 4px;
+      text-align: right;
+      font-size: 15px;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <div id="chat-list"></div>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const SERVER = params.get("server") || "http://127.0.0.1:5001";
+    let lastId = 0;
+
+    function addComment(c) {
+      const list = document.getElementById("chat-list");
+      const card = document.createElement("div");
+      card.className = "msg-card";
+
+      const top = document.createElement("div");
+      top.className = "msg-top";
+
+      const av = document.createElement("div");
+      av.className = "avatar";
+      top.appendChild(av);
+
+      if (c.level && c.level > 0) {
+        const lv = document.createElement("span");
+        lv.className = "lv-badge";
+        lv.textContent = "Lv" + c.level;
+        top.appendChild(lv);
+      }
+
+      if (c.is_vip && c.show_orange && c.orange_text) {
+        const ob = document.createElement("span");
+        ob.className = "orange-tag";
+        ob.textContent = c.orange_text;
+        top.appendChild(ob);
+      }
+
+      const nick = document.createElement("span");
+      nick.className = "nick";
+      nick.textContent = c.nickname || "";
+      top.appendChild(nick);
+
+      const msg = document.createElement("div");
+      msg.className = "comment";
+      msg.textContent = c.comment || "";
+
+      card.appendChild(top);
+      card.appendChild(msg);
+      list.appendChild(card);
+
+      while (list.children.length > 15) {
+        list.removeChild(list.firstChild);
+      }
+    }
+
+    async function poll() {
+      try {
+        const res = await fetch(`${SERVER}/feed?since_id=${lastId}`);
+        const data = await res.json();
+        if (data && data.ok) {
+          if (typeof data.last_id === "number" && data.last_id > lastId) {
+            lastId = data.last_id;
+          }
+          (data.comments || []).forEach(addComment);
+        }
+      } catch (_) {}
+    }
+
+    setInterval(poll, 1000);
+    poll();
+  </script>
+</body>
+</html>
