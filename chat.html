@@ -42,19 +42,30 @@
       gap: 8px;
       flex-direction: row;
     }
-    .avatar {
+    .avatar-box {
       width: 28px;
       height: 28px;
       border-radius: 50%;
       background: #334155;
       border: 1px solid #ffffff;
       flex-shrink: 0;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .avatar-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
     .lv-badge {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-width: 54px;
+      gap: 4px;
+      min-width: 58px;
       height: 24px;
       border-radius: 5px;
       font-weight: bold;
@@ -62,7 +73,24 @@
       color: #ffffff;
       border: 2px solid #facc15;
       background: linear-gradient(135deg, #2563eb, #7e22ce);
-      padding: 0 6px;
+      padding: 0 7px;
+      line-height: 1;
+    }
+    .lv-badge.tier-mid {
+      background: linear-gradient(135deg, #7e22ce, #db2777);
+      border-color: #fde047;
+    }
+    .lv-badge.tier-high {
+      background: linear-gradient(135deg, #b45309, #dc2626);
+      border-color: #fef08a;
+    }
+    .lv-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: #fde047;
+      line-height: 1;
     }
     .orange-tag {
       background: #ea580c;
@@ -106,6 +134,12 @@
     let lastChatId = 0;
     let isPolling = false;
 
+    function getLevelSymbol(level) {
+      if (level >= 26) return "♛";
+      if (level >= 11) return "★";
+      return "▲";
+    }
+
     function addComment(c) {
       const list = document.getElementById("chat-list");
       const card = document.createElement("div");
@@ -117,17 +151,44 @@
       const top = document.createElement("div");
       top.className = "msg-top";
 
-      const av = document.createElement("div");
-      av.className = "avatar";
+      const avBox = document.createElement("div");
+      avBox.className = "avatar-box";
       if (c.is_vip && c.color) {
-        av.style.background = c.color;
+        avBox.style.background = c.color;
       }
-      top.appendChild(av);
 
-      if (c.level && c.level > 0) {
+      const avatarUrl = String(c.avatar_url || "").trim();
+      if (avatarUrl) {
+        const img = document.createElement("img");
+        img.className = "avatar-img";
+        img.alt = "";
+        img.onerror = () => {
+          img.remove();
+        };
+        img.src = avatarUrl;
+        avBox.appendChild(img);
+      }
+      top.appendChild(avBox);
+
+      const lvl = Number(c.level || 0);
+      if (lvl > 0) {
         const lv = document.createElement("span");
         lv.className = "lv-badge";
-        lv.textContent = "Lv" + c.level;
+        if (lvl >= 26) {
+          lv.classList.add("tier-high");
+        } else if (lvl >= 11) {
+          lv.classList.add("tier-mid");
+        }
+
+        const icon = document.createElement("span");
+        icon.className = "lv-icon";
+        icon.textContent = getLevelSymbol(lvl);
+        lv.appendChild(icon);
+
+        const lvTxt = document.createElement("span");
+        lvTxt.textContent = "Lv" + lvl;
+        lv.appendChild(lvTxt);
+
         top.appendChild(lv);
       }
 
@@ -141,10 +202,14 @@
       const nick = document.createElement("span");
       nick.className = "nick";
       nick.textContent = c.nickname || "";
+      if (c.is_vip && c.color) {
+        nick.style.color = c.color;
+      }
       top.appendChild(nick);
 
       const msg = document.createElement("div");
       msg.className = "comment";
+      msg.style.color = "#ffffff";
       msg.textContent = c.comment || "";
 
       card.appendChild(top);
